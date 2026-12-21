@@ -41,7 +41,7 @@ Broken links are marked on the lines of the pull request.
 - `--root docs`: folder that links starting with `/` refer to
 - `--timeout 30`: seconds to wait for a web page
 
-Python 3.9+, no dependencies.
+Python 3.10+, no dependencies.
 
 ## License
 
