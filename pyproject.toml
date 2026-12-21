@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "link-rot-check"
+version = "0.1.0"
+description = "Find broken links, images and anchors in Markdown files"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Z00mggwp" }]
+keywords = ["markdown", "links", "documentation", "ci", "broken-links"]
+
+[project.urls]
+Homepage = "https://github.com/z00mggwp/link-rot"
+
+[project.scripts]
+link-rot = "link_rot:main"
+
+[tool.setuptools]
+py-modules = ["link_rot"]
+
+[tool.ruff]
+line-length = 200
+target-version = "py39"
