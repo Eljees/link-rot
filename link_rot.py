@@ -214,9 +214,8 @@ def check(paths: list[Path], root: Path, web: bool = False, ignore: tuple[str, .
             if scheme in ("http", "https"):
                 if web:
                     remote.setdefault(link.url.split("#")[0], []).append(link)
-            elif not scheme and not link.url.startswith("//"):
-                if why := (checker.local(link) if link.url else "empty link"):
-                    broken.append(Broken(link, why))
+            elif not scheme and not link.url.startswith("//") and (why := checker.local(link) if link.url else "empty link"):
+                broken.append(Broken(link, why))
     if remote:
         with ThreadPoolExecutor(jobs) as pool:
             for url, why in zip(remote, pool.map(lambda u: get(u, timeout), remote)):
