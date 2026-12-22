@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import json
 import os
 import re
 import sys
@@ -234,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--root", type=Path, default=Path("."), help='folder that links starting with "/" refer to')
     p.add_argument("--ignore", action="append", default=[], metavar="PATTERN", help='skip matching links, e.g. "https://localhost*"')
     p.add_argument("--timeout", type=float, default=15)
+    p.add_argument("--json", action="store_true", help="print one JSON report to stdout (GitHub annotations go to stderr)")
     p.add_argument("--github", action="store_true", default=os.environ.get("GITHUB_ACTIONS") == "true", help="also print GitHub annotations")
     p.add_argument("--version", action="version", version=__version__)
     args = p.parse_args(argv)
@@ -241,12 +243,20 @@ def main(argv: list[str] | None = None) -> int:
         if not path.exists():
             p.error(f"{path} does not exist")
     count, broken = check(args.paths, args.root, args.web, tuple(args.ignore), args.timeout)
+    findings = []
     for b in broken:
         name = b.link.file.as_posix()
-        print(f"{name}:{b.link.line}: {b.link.url}  ({b.why})")
+        if args.json:
+            findings.append({"file": name, "line": b.link.line, "url": b.link.url, "reason": b.why})
+        else:
+            print(f"{name}:{b.link.line}: {b.link.url}  ({b.why})")
         if args.github:
-            print(f"::error file={name},line={b.link.line}::Broken link {b.link.url} ({b.why})".replace("%", "%25"))
-    print(f"{count} links checked, {len(broken)} broken" + ("" if args.web else " (web links not checked; add --web)"))
+            annotation = f"::error file={name},line={b.link.line}::Broken link {b.link.url} ({b.why})"
+            print(annotation.replace("%", "%25"), file=sys.stderr if args.json else sys.stdout)
+    if args.json:
+        print(json.dumps({"checked": count, "web": args.web, "broken": findings}))
+    else:
+        print(f"{count} links checked, {len(broken)} broken" + ("" if args.web else " (web links not checked; add --web)"))
     return 1 if broken else 0
 
 
