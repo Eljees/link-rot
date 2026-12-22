@@ -35,6 +35,25 @@ docs/api.md:9: https://example.com/old  (HTTP 404)
 
 Broken links are marked on the lines of the pull request.
 
+## JSON output
+
+Run `link-rot --json README.md` to write one JSON object to stdout:
+
+```json
+{
+  "checked": 2,
+  "web": false,
+  "broken": [
+    {"file": "README.md", "line": 3, "url": "missing.md", "reason": "file not found"}
+  ]
+}
+```
+
+`checked` is the same count as in the text summary. It includes web links even
+when `web` is false (no `--web`). Line numbers start at 1. The exit code is 0
+when `broken` is empty and 1 otherwise. With `--json`, GitHub annotations
+(`--github` or `GITHUB_ACTIONS=true`) go to stderr, so stdout stays valid JSON.
+
 ## Options
 
 - `--ignore "https://intranet.*"`: skip matching links (repeat for more)

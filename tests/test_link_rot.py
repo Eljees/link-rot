@@ -1,5 +1,6 @@
 import contextlib
 import io
+import json
 import tempfile
 import threading
 import unittest
@@ -78,6 +79,33 @@ class Checking(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("nope.md  (file not found)", out.getvalue())
         self.assertIn("::error file=", out.getvalue())
+
+    def test_json_clean(self):
+        page = self.root / "README.md"
+        page.write_text("[guide](docs/Guide.md#start-here)", "utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = lr.main([str(page), "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue()), {"checked": 1, "web": False, "broken": []})
+
+    def test_json_with_github_annotations(self):
+        page = self.root / "README.md"
+        page.write_text("# Start\n[ok](#start) [bad](#café)\n[missing](a%20file.md)", "utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = lr.main([str(page), "--json", "--github"])
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out.getvalue()), {
+            "checked": 3,
+            "web": False,
+            "broken": [
+                {"file": page.as_posix(), "line": 2, "url": "#café", "reason": 'no heading "#café"'},
+                {"file": page.as_posix(), "line": 3, "url": "a%20file.md", "reason": "file not found"},
+            ],
+        })
+        self.assertIn("::error file=", err.getvalue())
+        self.assertIn("Broken link a%2520file.md", err.getvalue())
 
 
 if __name__ == "__main__":
